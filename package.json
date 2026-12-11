@@ -1,0 +1,19 @@
+{
+  "name": "petal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cute, private birthday and name day reminders. Installable web app, no server.",
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test",
+    "test:tz": "TZ=Europe/Riga node --test && TZ=America/Los_Angeles node --test && TZ=Pacific/Kiritimati node --test",
+    "check": "node scripts/check-site.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "namedays": "node scripts/build-namedays.mjs",
+    "icons": "sh scripts/make-icons.sh"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.1.0"
+  }
+}

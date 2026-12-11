@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed square: source for every PNG icon (iOS and Android round the corners themselves). -->
+  <!-- Everything important stays inside the maskable safe circle (radius 205 around the centre). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFEAF2"/>
+      <stop offset="1" stop-color="#FFC4D9"/>
+    </linearGradient>
+    <radialGradient id="petal" cx="0.5" cy="0.8" r="0.8">
+      <stop offset="0" stop-color="#FFC2D8"/>
+      <stop offset="1" stop-color="#FF8DB7"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g fill="url(#petal)">
+    <ellipse cx="256" cy="168" rx="70" ry="90"/>
+    <ellipse cx="256" cy="168" rx="70" ry="90" transform="rotate(72 256 256)"/>
+    <ellipse cx="256" cy="168" rx="70" ry="90" transform="rotate(144 256 256)"/>
+    <ellipse cx="256" cy="168" rx="70" ry="90" transform="rotate(216 256 256)"/>
+    <ellipse cx="256" cy="168" rx="70" ry="90" transform="rotate(288 256 256)"/>
+  </g>
+  <circle cx="256" cy="256" r="64" fill="#FFE9A6"/>
+  <circle cx="233" cy="248" r="9" fill="#4A3440"/>
+  <circle cx="279" cy="248" r="9" fill="#4A3440"/>
+  <ellipse cx="217" cy="271" rx="12" ry="7" fill="#FF8DB7" opacity="0.75"/>
+  <ellipse cx="295" cy="271" rx="12" ry="7" fill="#FF8DB7" opacity="0.75"/>
+  <path d="M241 270 Q256 286 271 270" fill="none" stroke="#4A3440" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#FFFFFF">
+    <path d="M128 112 l8 20 20 8 -20 8 -8 20 -8 -20 -20 -8 20 -8z"/>
+    <path d="M388 360 l6 15 15 6 -15 6 -6 15 -6 -15 -15 -6 15 -6z"/>
+  </g>
+</svg>

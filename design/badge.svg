@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Android status-bar badge: white silhouette on transparent; Android tints it. -->
+  <g fill="#FFFFFF">
+    <ellipse cx="256" cy="150" rx="82" ry="106"/>
+    <ellipse cx="256" cy="150" rx="82" ry="106" transform="rotate(72 256 256)"/>
+    <ellipse cx="256" cy="150" rx="82" ry="106" transform="rotate(144 256 256)"/>
+    <ellipse cx="256" cy="150" rx="82" ry="106" transform="rotate(216 256 256)"/>
+    <ellipse cx="256" cy="150" rx="82" ry="106" transform="rotate(288 256 256)"/>
+  </g>
+</svg>

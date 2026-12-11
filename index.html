@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Petal · birthdays &amp; name days</title>
+  <meta name="description" content="Cute, private birthday and name day reminders. Everything stays on your phone.">
+  <meta name="theme-color" content="#FFF7FA">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Petal">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="modulepreload" href="./src/store.js">
+  <link rel="modulepreload" href="./src/texts.js">
+  <link rel="modulepreload" href="./src/ui/agenda.js">
+  <link rel="modulepreload" href="./src/core/agenda.js">
+  <link rel="modulepreload" href="./src/core/dates.js">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <header id="topbar" class="topbar"></header>
+  <main id="view"></main>
+  <dialog id="sheet" class="sheet" aria-label="Menu"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="center">Petal needs JavaScript to run.</p></noscript>
+</body>
+</html>

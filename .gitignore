@@ -1,0 +1,17 @@
+# Personal data must never be committed. Exports are personal: keep them out of the repo.
+*.ics
+*.csv
+*.vcf
+petal-backup-*
+# Allow test fixtures if you ever add some:
+!tests/fixtures/*.ics
+!tests/fixtures/*.csv
+
+node_modules/
+_site/
+.smoke/
+.DS_Store
+
+# Local working documents (not part of the app, never published)
+petal-birthdays-pwa-plan.md
+architecture-review-*.html

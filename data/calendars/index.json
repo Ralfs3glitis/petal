@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "calendars": [
+    {
+      "id": "lv",
+      "name": "Latvia",
+      "nativeName": "Latvija",
+      "flag": "🇱🇻",
+      "file": "lv.json"
+    }
+  ]
+}
