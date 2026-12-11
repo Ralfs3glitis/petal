@@ -9,7 +9,7 @@ Cute, private birthday & name day reminders. An installable web app for iPhone, 
 - **Export / import** as `.ics` (Google Calendar, Apple Calendar, Outlook) or `.csv`
 - Works **offline** and opens instantly. No accounts, no tracking.
 
-**Petal's address: https://USERNAME.github.io/petal/**
+**Petal's address: https://Ralfs3glitis.github.io/petal/**
 
 Your people are stored only on your own device. Nothing is ever uploaded.
 
