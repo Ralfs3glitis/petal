@@ -2,6 +2,8 @@
 // Children that are strings become TEXT nodes, so names and gift ideas can never inject HTML.
 // Never use innerHTML/outerHTML/insertAdjacentHTML with anything a user typed or imported.
 // There is no `style` prop on purpose: the Content-Security-Policy blocks inline style attributes.
+import { T } from '../texts.js';
+
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   let value;
@@ -48,7 +50,7 @@ export function choiceDialog(message, choices) {
     const dlg = h('dialog', { class: 'dialog' },
       h('p', { class: 'dialog-text' }, message),
       h('div', { class: 'dialog-actions' },
-        h('button', { class: 'btn ghost', 'data-choice': 'cancel', onclick: () => close(null) }, 'Cancel'),
+        h('button', { class: 'btn ghost', 'data-choice': 'cancel', onclick: () => close(null) }, T.cancel),
         choices.map((c) => h('button', { class: `btn ${c.kind ?? 'ghost'}`, 'data-choice': c.value, onclick: () => close(c.value) }, c.label)),
       ),
     );

@@ -242,6 +242,27 @@ try {
   await shot(page, '6-dark');
   await page.evaluate(async () => { const s = await import('./src/store.js'); await s.updateSettings({ theme: 'auto' }); (await import('./src/ui/menu.js')).applyTheme(); });
 
+  // 8b. Language: Latviešu from the menu. The screen, <html lang> and the saved reminder texts follow; then back.
+  const pickLanguage = async (id) => {
+    await page.click('.topbar .icon-btn');
+    await page.waitForSelector('#sheet[open]');
+    await page.click(`#sheet button[lang="${id}"]`);
+    await page.waitForFunction((l) => document.documentElement.lang === l && document.querySelector(`#sheet button[lang="${l}"].on`), {}, id);
+  };
+  await pickLanguage('lv');
+  await sleep(300);
+  await shot(page, '8-latvian-menu', false);
+  await page.keyboard.press('Escape');
+  const lv = await page.evaluate(async () => ({
+    chips: document.querySelector('.controls .chips')?.textContent ?? '',
+    reminders: (await globalThis.PetalKV.get('schedule')).map((e) => e.tpl.future).join(' '),
+  }));
+  ok('language: Latvian everywhere', lv.chips.includes('Visi') && lv.reminders.includes('svin'), lv.chips);
+  await shot(page, '8-latvian');
+  await pickLanguage('en');
+  await page.keyboard.press('Escape');
+  ok('language: back to English', (await page.$eval('.controls .chips', (c) => c.textContent)).includes('All'));
+
   // 9. Offline
   await page.setOfflineMode(true);
   await page.reload({ waitUntil: 'domcontentloaded' });

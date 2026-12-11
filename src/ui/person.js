@@ -10,10 +10,11 @@ import { resolveNameday } from '../core/namedays.js';
 import { parseMmdd, mmdd, todayDn, isoFromDn, nextObservanceDn, daysInMonth } from '../core/dates.js';
 import { getLookup } from '../calendars.js';
 import { state, getPerson, savePerson, deletePerson } from '../store.js';
-import { T, fmt, ageLine } from '../texts.js';
+import { T, fmt, ageLine, zodiacText } from '../texts.js';
 
 
 export function renderPersonScreen(view, id, { goHome }) {
+  const P = T.person;
   const existing = id ? getPerson(id) : null;
   const mode = existing ? 'edit' : 'add';
   const draft = existing ? structuredClone(existing) : newPersonDraft(state.settings);
@@ -24,7 +25,7 @@ export function renderPersonScreen(view, id, { goHome }) {
   // ----- saving -----
   const errorsBox = h('p', { class: 'form-error', role: 'alert' });
   const valid = () => {
-    const errors = Object.values(validatePerson(draft));
+    const errors = Object.values(validatePerson(draft, new Date(), T.validation));
     errorsBox.textContent = errors[0] ?? '';
     return errors.length === 0;
   };
@@ -44,36 +45,36 @@ export function renderPersonScreen(view, id, { goHome }) {
     if (!valid()) return;
     await savePerson(structuredClone(draft));
     closed = true;
-    toast(T.saved);
+    toast(P.saved);
     goHome();
   };
   const leave = async () => {
     if (mode === 'edit') {
-      if (!valid()) toast('Not saved: ' + errorsBox.textContent);
+      if (!valid()) toast(P.notSaved(errorsBox.textContent));
       await flush();
-    } else if (draft.firstName.trim() && !(await confirmDialog(T.discard, 'Discard', true))) return;
+    } else if (draft.firstName.trim() && !(await confirmDialog(P.discard, P.discardButton, true))) return;
     closed = true;
     goHome();
   };
   const remove = async () => {
-    if (!(await confirmDialog(T.confirmDelete(fullName(draft)), T.delete, true))) return;
+    if (!(await confirmDialog(P.confirmDelete(fullName(draft)), T.delete, true))) return;
     closed = true;
     clearTimeout(saveTimer);
     await deletePerson(draft.id);
-    toast(T.deleted);
+    toast(P.deleted);
     goHome();
   };
 
   // ----- summary card (live) -----
   const summary = h('section', { class: 'summary' });
   function refreshSummary() {
-    const z = draft.birth ? zodiacFor(draft.birth.month, draft.birth.day) : null;
+    const z = draft.birth ? zodiacText(zodiacFor(draft.birth.month, draft.birth.day)) : null;
     const nd = draft.nameday.mode !== 'none' && draft.nameday.month
       ? `🌸 ${fmt.dayMonth(draft.nameday.month, draft.nameday.day)} · ${fmt.inDays(nextObservanceDn(draft.nameday.month, draft.nameday.day, todayDn()) - todayDn())}`
       : null;
     fill(summary, h('span', { class: `avatar big a${hueIndex(draft.id)}`, 'aria-hidden': 'true' }, draft.firstName.trim() ? initials(draft) : '🎀'),
       h('div', { class: 'summary-text' },
-        h('strong', { class: 'summary-name' }, fullName(draft) || T.newPerson),
+        h('strong', { class: 'summary-name' }, fullName(draft) || P.newPerson),
         draft.birth ? h('span', {}, '🎂 ', ageLine(draft)) : null,
         nd ? h('span', {}, nd) : null,
         z ? h('span', { class: `zodiac ${z.element}` }, h('span', { class: 'zglyph' }, glyphText(z)), ` ${z.name}`) : null,
@@ -117,7 +118,7 @@ export function renderPersonScreen(view, id, { goHome }) {
         syncBirth();
       }),
       h('input', {
-        type: 'text', inputmode: 'numeric', maxlength: 4, placeholder: T.yearOptional, 'aria-label': T.yearOptional, value: birth.year ?? '',
+        type: 'text', inputmode: 'numeric', maxlength: 4, placeholder: P.yearOptional, 'aria-label': P.yearOptional, value: birth.year ?? '',
         oninput: (e) => {
           const y = e.target.value.trim();
           birth.year = /^\d{4}$/.test(y) ? Number(y) : null;
@@ -159,13 +160,13 @@ export function renderPersonScreen(view, id, { goHome }) {
       : key && candidates.some((c) => c.key === key) ? `c:${key}`
       : n.mode === 'manual' ? 'manual' : 'pending';
     const options = [
-      current === 'pending' ? h('option', { value: 'pending', disabled: true }, draft.firstName.trim() ? 'Looking it up…' : 'Type a first name first') : null,
+      current === 'pending' ? h('option', { value: 'pending', disabled: true }, draft.firstName.trim() ? P.lookingUp : P.typeFirstName) : null,
       ...candidates.map((c, i) => {
         const md = parseMmdd(c.key);
-        return h('option', { value: `c:${c.key}` }, `${fmt.dayMonth(md.month, md.day)}${c.name ? ` · ${c.name}` : ''} (${T.tier[c.tier]})${i === 0 ? ' ✓' : ''}`);
+        return h('option', { value: `c:${c.key}` }, `${fmt.dayMonth(md.month, md.day)}${c.name ? ` · ${c.name}` : ''} (${P.tier[c.tier]})${i === 0 ? ' ✓' : ''}`);
       }),
-      h('option', { value: 'manual' }, T.pickDate),
-      h('option', { value: 'none' }, T.noNameday),
+      h('option', { value: 'manual' }, P.pickDate),
+      h('option', { value: 'none' }, P.noNameday),
     ];
     const select = h('select', {
       'aria-label': T.nameday, value: current,
@@ -199,7 +200,7 @@ export function renderPersonScreen(view, id, { goHome }) {
   function drawReminders() {
     const kinds = [draft.birth ? 'birthday' : null, draft.nameday.mode !== 'none' && draft.nameday.month ? 'nameday' : null].filter(Boolean);
     fill(remBox, kinds.map((kind) =>
-      reminderEditor(T.remindersFor(kind), draft.reminders[kind], (next) => {
+      reminderEditor(P.remindersFor(kind), draft.reminders[kind], (next) => {
         draft.reminders[kind] = next;
         drawReminders();
         changed();
@@ -214,7 +215,7 @@ export function renderPersonScreen(view, id, { goHome }) {
         h('li', { class: 'gift' + (g.given ? ' given' : '') },
           h('label', { class: 'gift-check' },
             h('input', {
-              type: 'checkbox', checked: Boolean(g.given), 'aria-label': 'Given',
+              type: 'checkbox', checked: Boolean(g.given), 'aria-label': P.givenLabel,
               onchange: (e) => {
                 g.given = e.target.checked ? new Date().getFullYear() : null;
                 drawGifts();
@@ -223,9 +224,9 @@ export function renderPersonScreen(view, id, { goHome }) {
             }),
             h('span', { class: 'gift-text' }, g.text),
           ),
-          g.given ? h('span', { class: 'tag' }, T.given(g.given)) : null,
+          g.given ? h('span', { class: 'tag' }, P.given(g.given)) : null,
           h('button', {
-            class: 'icon-btn small', type: 'button', 'aria-label': 'Delete idea',
+            class: 'icon-btn small', type: 'button', 'aria-label': P.deleteIdea,
             onclick: () => {
               draft.gifts = draft.gifts.filter((x) => x !== g);
               drawGifts();
@@ -236,7 +237,7 @@ export function renderPersonScreen(view, id, { goHome }) {
       ),
     );
   }
-  const giftInput = h('input', { class: 'gift-input', type: 'text', maxlength: 200, placeholder: T.giftPlaceholder, enterkeyhint: 'done', onkeydown: (e) => e.key === 'Enter' && addGift() });
+  const giftInput = h('input', { class: 'gift-input', type: 'text', maxlength: 200, placeholder: P.giftPlaceholder, enterkeyhint: 'done', onkeydown: (e) => e.key === 'Enter' && addGift() });
   function addGift() {
     const text = giftInput.value.trim();
     if (!text) return;
@@ -256,29 +257,29 @@ export function renderPersonScreen(view, id, { goHome }) {
 
   fill(view, h('header', { class: 'screen-head' },
       h('button', { class: 'btn ghost small', type: 'button', onclick: leave }, mode === 'edit' ? `‹ ${T.back}` : T.cancel),
-      h('h1', {}, mode === 'edit' ? T.editPerson : T.newPerson),
-      mode === 'add' ? h('button', { class: 'btn primary small', type: 'button', onclick: add }, T.add) : h('span', { class: 'autosave muted' }, 'autosaves'),
+      h('h1', {}, mode === 'edit' ? P.edit : P.newPerson),
+      mode === 'add' ? h('button', { class: 'btn primary small', type: 'button', onclick: add }, T.add) : h('span', { class: 'autosave muted' }, P.autosaves),
     ),
     summary,
-    h('section', { class: 'panel' }, nameField('firstName', T.firstName, true), nameField('lastName', T.lastName, false), errorsBox),
+    h('section', { class: 'panel' }, nameField('firstName', P.firstName, true), nameField('lastName', P.lastName, false), errorsBox),
     h('section', { class: 'panel' }, h('span', { class: 'label' }, `🎂 ${T.birthday}`), birthBox),
     h('section', { class: 'panel' }, h('span', { class: 'label' }, `🌸 ${T.nameday}`), ndBox),
     h('section', { class: 'panel' }, remBox),
     h('section', { class: 'panel' },
-      h('span', { class: 'label' }, `🎁 ${T.giftIdeas}`),
+      h('span', { class: 'label' }, `🎁 ${P.giftIdeas}`),
       h('div', { class: 'adder' }, giftInput, h('button', { class: 'btn primary small', type: 'button', onclick: addGift }, T.add)),
       giftList,
     ),
-    mode === 'edit' ? h('button', { class: 'btn danger wide', type: 'button', onclick: remove }, `${T.delete} ${draft.firstName}`) : null,
+    mode === 'edit' ? h('button', { class: 'btn danger wide', type: 'button', onclick: remove }, P.deletePerson(draft.firstName)) : null,
   );
   return { flush }; // app.js calls flush() before navigating away (e.g. Android back button)
 }
 
 // Day + month <select>s. Feb 29 is allowed (the year decides validity elsewhere).
 function dayMonthSelects(day, month, onChange) {
-  const daySel = h('select', { 'aria-label': T.day, value: day ?? '', onchange: () => onChange(Number(daySel.value) || null, Number(monthSel.value) || null) },
-    h('option', { value: '' }, T.day), Array.from({ length: 31 }, (_, i) => h('option', { value: i + 1 }, i + 1)));
-  const monthSel = h('select', { 'aria-label': T.month, value: month ?? '', onchange: () => onChange(Number(daySel.value) || null, Number(monthSel.value) || null) },
-    h('option', { value: '' }, T.month), Array.from({ length: 12 }, (_, i) => h('option', { value: i + 1 }, fmt.monthName(i + 1))));
+  const daySel = h('select', { 'aria-label': T.person.day, value: day ?? '', onchange: () => onChange(Number(daySel.value) || null, Number(monthSel.value) || null) },
+    h('option', { value: '' }, T.person.day), Array.from({ length: 31 }, (_, i) => h('option', { value: i + 1 }, i + 1)));
+  const monthSel = h('select', { 'aria-label': T.person.month, value: month ?? '', onchange: () => onChange(Number(daySel.value) || null, Number(monthSel.value) || null) },
+    h('option', { value: '' }, T.person.month), Array.from({ length: 12 }, (_, i) => h('option', { value: i + 1 }, fmt.monthName(i + 1))));
   return h('div', { class: 'row2' }, daySel, monthSel);
 }

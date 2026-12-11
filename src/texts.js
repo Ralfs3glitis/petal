@@ -1,104 +1,90 @@
-// All user-facing words live here (English). Dates use the phone's language via Intl, for free.
-// To add Latvian later: copy T into T_LV, translate, and pick one based on navigator.language.
+// The UI language at runtime. Every user-facing word comes from a dictionary in ./i18n/ (en.js is the
+// reference); dates and "in 3 days" come from Intl in the same language.
+// T, fmt, LANG and LOCALE are live bindings: after setLanguage(), every module reads the new values,
+// as long as it reads them when it draws (T.agenda.all), not once at load.
 import { ymd, ageOn, todayDn, turningAge, nextObservanceDn } from './core/dates.js';
 import { zodiacFor } from './core/zodiac.js';
 import { fullName } from './core/person.js';
+import { LANGUAGES, resolveLanguage, localeFor, dictionary } from './i18n/index.js';
 
-export const LOCALE = navigator.language || 'en-GB';
+export { LANGUAGES };
+export let LANG = 'en';
+export let LOCALE = 'en-GB';
+export let T = dictionary('en');
+export let fmt = makeFmt(LOCALE);
 
-const fDayMonth = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' });
-const fShort = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
-const fShortYear = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const fMonth = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
-const fRel = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
-const local = (dayNum) => {
-  const { y, m, d } = ymd(dayNum);
-  return new Date(y, m - 1, d);
-};
+// setting: 'auto' (the device's languages) or a language id. Returns the language now in use.
+// Callers that save data afterwards (the reminder schedule) get it in this language.
+export function setLanguage(setting = 'auto') {
+  const preferred = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
+  LANG = resolveLanguage(setting, preferred);
+  LOCALE = localeFor(LANG, preferred);
+  T = dictionary(LANG);
+  fmt = makeFmt(LOCALE);
+  document.documentElement.lang = LANG;
+  document.title = T.docTitle;
+  return LANG;
+}
+setLanguage(); // until the saved choice is loaded (store.loadState applies it)
 
-export const fmt = {
-  dayMonth: (month, day) => fDayMonth.format(new Date(2000, month - 1, day)),
-  monthName: (month) => fMonth.format(new Date(2000, month - 1, 1)),
-  // "Sat, 13 Dec" — adds the year when it is not this year
-  date: (dayNum) => (ymd(dayNum).y === ymd(todayDn()).y ? fShort : fShortYear).format(local(dayNum)),
-  // "today" / "tomorrow" / "in 5 days" / "in 3 weeks" / "in 4 months"
-  inDays: (n) => (n < 14 ? fRel.format(n, 'day') : n < 60 ? fRel.format(Math.round(n / 7), 'week') : fRel.format(Math.round(n / 30.4), 'month')),
-};
+function makeFmt(locale) {
+  const fDayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' });
+  const fShort = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const fShortYear = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const fFull = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  const fMonth = new Intl.DateTimeFormat(locale, { month: 'long' });
+  const fRel = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const local = (dayNum) => {
+    const { y, m, d } = ymd(dayNum);
+    return new Date(y, m - 1, d);
+  };
+  return {
+    dayMonth: (month, day) => fDayMonth.format(new Date(2000, month - 1, day)),
+    monthName: (month) => fMonth.format(new Date(2000, month - 1, 1)),
+    // "Sat, 13 Dec": adds the year when it is not this year
+    date: (dayNum) => (ymd(dayNum).y === ymd(todayDn()).y ? fShort : fShortYear).format(local(dayNum)),
+    // "18 December 1996"
+    fullDate: (y, m, d) => fFull.format(new Date(y, m - 1, d)),
+    // "today" / "tomorrow" / "in 5 days" / "in 3 weeks" / "in 4 months"
+    inDays: (n) => (n < 14 ? fRel.format(n, 'day') : n < 60 ? fRel.format(Math.round(n / 7), 'week') : fRel.format(Math.round(n / 30.4), 'month')),
+  };
+}
 
-export const T = {
-  appName: 'Petal',
-  tagline: 'birthdays & name days',
-  today: 'Today',
-  tomorrow: 'Tomorrow',
-  add: 'Add',
-  save: 'Save',
-  cancel: 'Cancel',
-  back: 'Back',
-  delete: 'Delete',
-  newPerson: 'New person',
-  editPerson: 'Edit',
-  firstName: 'First name',
-  lastName: 'Last name',
-  birthday: 'Birthday',
-  nameday: 'Name day',
-  day: 'Day',
-  month: 'Month',
-  yearOptional: 'Year (optional)',
-  noNameday: 'No name day',
-  pickDate: 'Pick a date…',
-  remindersFor: (kind) => (kind === 'birthday' ? 'Birthday reminders' : 'Name day reminders'),
-  addReminder: '+ Reminder',
-  giftIdeas: 'Gift ideas',
-  giftPlaceholder: 'Add an idea…',
-  given: (year) => `given ${year}`,
-  emptyTitle: 'No one here yet',
-  emptyBody: 'Add the people you love and Petal will remind you before their birthdays and name days.',
-  addFirst: 'Add your first person',
-  noDates: 'No dates yet',
-  turns: (n) => `turns ${n}`,
-  yearsOld: (n) => `${n} years old`,
-  confirmDelete: (name) => `Delete ${name}? Their gift ideas go too.`,
-  discard: 'Discard your changes?',
-  saved: 'Saved 💗',
-  deleted: 'Deleted',
-  reminderLabel: (r) => `${r.days === 0 ? 'On the day' : r.days === 1 ? '1 day before' : r.days === 7 ? '1 week before' : r.days === 14 ? '2 weeks before' : r.days === 30 ? '1 month before' : `${r.days} days before`} · ${r.time}`,
-  tier: { official: 'calendar', extended: 'extended list', unlisted: 'day of unlisted names', manual: 'picked by you' },
-};
+// "1 week before · 09:00"
+export const reminderLabel = (r) => `${T.reminders.when(r.days)} · ${r.time}`;
 
-// Texts for one reminder schedule entry (see core/reminders.js). {n} = days left.
+// A zodiac sign with its name and vibe words in the current language.
+export const zodiacText = (sign) => ({ ...sign, ...T.zodiac[sign.id] });
+
+// Texts for one reminder schedule entry (see core/reminders.js), written in the current language.
+// {in} in `future` becomes "in 3 days" when the reminder is shown, in tpl.locale (see shared/due.js).
 export function describeEvent(p, ev) {
+  const E = T.event;
   const first = p.firstName;
   const when = fmt.date(ev.dn);
   if (ev.kind === 'birthday') {
     const age = p.birth.year ? turningAge(p.birth.year, ev.dn) : null;
     const gifts = p.gifts.filter((g) => !g.given).length;
     return {
-      tpl: {
-        today: age ? `🎂 ${first} turns ${age} today!` : `🎂 It's ${first}'s birthday today!`,
-        tomorrow: `🎂 ${first}'s birthday is tomorrow`,
-        future: `🎂 ${first}'s birthday in {n} days`,
-      },
-      body: [when, age ? `turns ${age}` : null, gifts ? `🎁 ${gifts} gift idea${gifts > 1 ? 's' : ''}` : null].filter(Boolean).join(' · '),
+      tpl: { today: E.birthdayToday(first, age), tomorrow: E.birthdayTomorrow(first), future: E.birthdayLater(first), locale: LOCALE },
+      body: [when, age ? T.turns(age) : null, gifts ? E.giftIdeas(gifts) : null].filter(Boolean).join(' · '),
     };
   }
   return {
-    tpl: {
-      today: `🌸 ${first}'s name day is today`,
-      tomorrow: `🌸 ${first}'s name day is tomorrow`,
-      future: `🌸 ${first}'s name day in {n} days`,
-    },
+    tpl: { today: E.namedayToday(first), tomorrow: E.namedayTomorrow(first), future: E.namedayLater(first), locale: LOCALE },
     body: `${when} · ${fullName(p)}`,
   };
 }
 
 // Texts for exported calendar events (core/ics.js peopleToEvents).
 export const icsTexts = {
-  summary: (p, kind) => (kind === 'birthday' ? `🎂 ${fullName(p)}` : `🌸 ${fullName(p)} · name day`),
+  summary: (p, kind) => (kind === 'birthday' ? `🎂 ${fullName(p)}` : T.ics.namedaySummary(fullName(p))),
   description: (p, kind) => {
-    if (kind !== 'birthday') return 'Added by Petal';
-    const z = zodiacFor(p.birth.month, p.birth.day);
-    const born = p.birth.year ? `Born ${fmt.dayMonth(p.birth.month, p.birth.day)} ${p.birth.year}` : `Birthday ${fmt.dayMonth(p.birth.month, p.birth.day)}`;
-    return `${born} · ${z.glyph} ${z.name}\nAdded by Petal`;
+    if (kind !== 'birthday') return T.ics.addedBy;
+    const { month, day, year } = p.birth;
+    const z = zodiacText(zodiacFor(month, day));
+    const born = year ? T.ics.born(fmt.fullDate(year, month, day)) : T.ics.birthdayOn(fmt.dayMonth(month, day));
+    return `${born} · ${z.glyph} ${z.name}\n${T.ics.addedBy}`;
   },
 };
 
@@ -107,6 +93,6 @@ export function ageLine(p, today = todayDn()) {
   if (!p.birth) return '';
   const next = nextObservanceDn(p.birth.month, p.birth.day, today);
   const left = fmt.inDays(next - today);
-  if (!p.birth.year) return `Birthday ${left}`;
-  return `${T.yearsOld(ageOn(p.birth, today))} · ${T.turns(turningAge(p.birth.year, next))} ${left}`;
+  if (!p.birth.year) return T.person.birthdayWhen(left);
+  return T.person.ageNext(ageOn(p.birth, today), turningAge(p.birth.year, next), left);
 }

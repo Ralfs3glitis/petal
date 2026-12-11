@@ -108,18 +108,26 @@ const ALIASES = {
   gifts: ['gift_ideas', 'gift ideas', 'gifts', 'dāvanas', 'davanas'],
 };
 
+// English warnings; the UI passes its own language's (src/i18n/<lang>.js, `csv`).
+export const CSV_MESSAGES = {
+  noRows: 'The file has no data rows',
+  noNameColumn: 'Could not find a name column (e.g. "first_name" or "First Name")',
+  badDate: (row, value) => `Row ${row}: could not read the date "${value}"`,
+  dayMonth: (row, value) => `Row ${row}: "${value}" read as day/month`,
+};
+
 // Rows -> { people, warnings }. Understands Petal's own CSV, Google Contacts CSV and simple
 // hand-made sheets. People get reminders: null (= app defaults) unless the file has them.
-export function csvToPeople(text) {
+export function csvToPeople(text, msg = CSV_MESSAGES) {
   const rows = parseCsv(text);
-  if (rows.length < 2) return { people: [], warnings: ['The file has no data rows'] };
+  if (rows.length < 2) return { people: [], warnings: [msg.noRows] };
   const header = rows[0].map((h) => h.trim().toLowerCase());
   const col = {};
   for (const [key, names] of Object.entries(ALIASES)) {
     const i = header.findIndex((h) => names.includes(h));
     if (i >= 0) col[key] = i;
   }
-  if (col.first == null && col.full == null) return { people: [], warnings: ['Could not find a name column (e.g. "first_name" or "First Name")'] };
+  if (col.first == null && col.full == null) return { people: [], warnings: [msg.noNameColumn] };
   const people = [];
   const warnings = [];
   rows.slice(1).forEach((r, idx) => {
@@ -134,8 +142,8 @@ export function csvToPeople(text) {
     if (!firstName) return;
     const line = idx + 2;
     const b = get('birthday') ? parseLooseDate(get('birthday')) : null;
-    if (get('birthday') && !b) warnings.push(`Row ${line}: could not read the date "${get('birthday')}"`);
-    if (b?.ambiguous) warnings.push(`Row ${line}: "${get('birthday')}" read as day/month`);
+    if (get('birthday') && !b) warnings.push(msg.badDate(line, get('birthday')));
+    if (b?.ambiguous) warnings.push(msg.dayMonth(line, get('birthday')));
     const n = get('nameday') ? parseLooseDate(get('nameday')) : null;
     const mode = ['auto', 'manual', 'none'].includes(get('namedayMode')) ? get('namedayMode') : n ? 'manual' : 'auto';
     const hasRem = col.bRem != null || col.nRem != null;

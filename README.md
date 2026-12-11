@@ -25,6 +25,12 @@ Web apps cannot schedule notifications by themselves, so Petal uses what each de
 
 On every device, opening Petal shows a **🔔 Coming up** banner with reminders that are due.
 
+## Language
+
+Petal speaks **English** and **Latvian** (latviešu). It starts in your phone's language when it is one of these, otherwise in English. To switch: **⋯ → 🌐 Language → English / Latviešu**. Dates, reminder notifications and calendar files follow the language you pick.
+
+This guide uses the English button names; in Latvian they read differently (for example *Reminders* is *Atgādinājumi*).
+
 ---
 
 ## iPhone and iPad
@@ -151,7 +157,7 @@ Devices never sync on their own. To copy your people from one device to another:
 
 When you import a backup, Petal asks how:
 
-- **Restore all** brings back the people *and* the backup's settings (reminders for new people, the look). Use it to restore your own phone after reinstalling.
+- **Restore all** brings back the people *and* the backup's settings (reminders for new people, the look, the language). Use it to restore your own phone after reinstalling.
 - **People only** brings the people with their gift ideas, reminders and name days, and keeps the settings of the device you import into. Use it to move or share people.
 
 Either way, people are matched by an internal id, the newer edit wins, and nobody is deleted. Settings that belong to one device (background reminders on or off, the last backup date) never travel.

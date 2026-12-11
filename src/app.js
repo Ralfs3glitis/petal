@@ -1,6 +1,6 @@
 // Boot, routing, service worker. Routes: #/ (agenda) · #/new (add) · #/p/<id> (edit if id exists, else add)
-import { loadState, state, onChange, takeDueReminders, replacePeople, updateSettings } from './store.js';
-import { renderAgenda } from './ui/agenda.js';
+import { loadState, state, onChange, takeDueReminders, relabelDue, replacePeople, updateSettings } from './store.js';
+import { renderAgenda, todayNamesLine } from './ui/agenda.js';
 import { renderPersonScreen } from './ui/person.js';
 import { openMenu, applyTheme } from './ui/menu.js';
 import { renderDebug } from './ui/debug.js';
@@ -20,7 +20,7 @@ let due = [];
 let renderedDay = todayDn();
 let installPrompt = null;
 let strategy = 'calendar';
-let todayNames = null;
+let todayNames = null; // { names: ['Ādams', 'Ieva'], unlisted: false }: worded when drawn, so it follows the language
 
 function route() {
   const m = /^#\/p\/(.+)$/.exec(location.hash);
@@ -56,9 +56,11 @@ const calendarStale = () => strategy === 'calendar' && state.settings.calendarEx
 // The ⋯ button gets a small dot when a backup is overdue or the calendar copy is out of date.
 function drawTopbar() {
   fill(topbar, h('div', { class: 'brand' }, h('span', { class: 'brand-name' }, T.appName), h('span', { class: 'brand-flower', 'aria-hidden': 'true' }, '🌸')),
-    h('button', { class: 'icon-btn' + (backupOverdue() || calendarStale() ? ' dot' : ''), type: 'button', 'aria-label': 'Menu', onclick: () => openMenu({ onImported: afterImport, installPrompt }) }, '⋯'),
+    h('button', { class: 'icon-btn' + (backupOverdue() || calendarStale() ? ' dot' : ''), type: 'button', 'aria-label': T.menu, onclick: () => openMenu(menuArgs()) }, '⋯'),
   );
 }
+
+const menuArgs = () => ({ onImported: afterImport, onLanguage: afterLanguage, installPrompt });
 
 function installCard() {
   const { os, standalone } = detectPlatform();
@@ -69,18 +71,18 @@ function installCard() {
   };
   if (os === 'ios') {
     return h('section', { class: 'install' },
-      h('strong', {}, '📲 Put Petal on your Home Screen'),
-      h('p', {}, 'Tap Share ', h('span', { class: 'kbd' }, '⬆︎'), ' → “Add to Home Screen” → keep “Open as Web App” on → Add.'),
-      h('p', { class: 'muted' }, 'Add your people after installing: the Home Screen app has its own storage, separate from Safari.'),
-      h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, 'Got it'));
+      h('strong', {}, T.cards.iosTitle),
+      h('p', {}, T.cards.iosStepsBefore, h('span', { class: 'kbd' }, '⬆︎'), T.cards.iosStepsAfter),
+      h('p', { class: 'muted' }, T.cards.iosNote),
+      h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, T.cards.gotIt));
   }
   if (os === 'android' && installPrompt) {
     return h('section', { class: 'install' },
-      h('strong', {}, '📲 Install Petal'),
-      h('p', {}, 'Installed, Petal opens like an app and can remind you in the background.'),
+      h('strong', {}, T.cards.androidTitle),
+      h('p', {}, T.cards.androidBody),
       h('div', { class: 'row-actions' },
-        h('button', { class: 'btn primary small', type: 'button', onclick: async () => { await installPrompt.prompt(); installPrompt = null; render(); } }, 'Install'),
-        h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, 'Later')));
+        h('button', { class: 'btn primary small', type: 'button', onclick: async () => { await installPrompt.prompt(); installPrompt = null; render(); } }, T.cards.install),
+        h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, T.cards.later)));
   }
   return null;
 }
@@ -95,23 +97,23 @@ function reminderCard() {
   };
   if (strategy === 'background' && !s.backgroundReminders) {
     return h('section', { class: 'install' },
-      h('strong', {}, '🔔 Turn on reminders'),
-      h('p', {}, 'Petal can nudge you before birthdays and name days.'),
+      h('strong', {}, T.cards.turnOnTitle),
+      h('p', {}, T.cards.turnOnBody),
       h('div', { class: 'row-actions' },
         h('button', { class: 'btn primary small', type: 'button', onclick: async () => {
           const r = await enableBackgroundReminders();
-          if (r.ok) { await updateSettings({ backgroundReminders: true }); toast('Reminders on 🔔'); render(); }
-          else toast(r.reason === 'blocked' ? 'Notifications are blocked in your phone settings' : 'Open Petal from the home screen icon first');
-        } }, 'Turn on'),
-        h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, 'Not now')));
+          if (r.ok) { await updateSettings({ backgroundReminders: true }); toast(T.notify.remindersOn); render(); }
+          else toast(r.reason === 'blocked' ? T.notify.blocked : T.notify.openFromIcon);
+        } }, T.cards.turnOn),
+        h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, T.cards.notNow)));
   }
   if (strategy === 'calendar' && !s.calendarExportAt) {
     return h('section', { class: 'install' },
-      h('strong', {}, '🔔 Get reminders'),
-      h('p', {}, 'Add Petal’s reminders to your Calendar app so your phone alerts you, even offline.'),
+      h('strong', {}, T.cards.getTitle),
+      h('p', {}, T.cards.getBody),
       h('div', { class: 'row-actions' },
-        h('button', { class: 'btn primary small', type: 'button', onclick: () => openMenu({ onImported: afterImport, installPrompt }) }, 'Show me'),
-        h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, 'Not now')));
+        h('button', { class: 'btn primary small', type: 'button', onclick: () => openMenu(menuArgs()) }, T.cards.showMe),
+        h('button', { class: 'btn ghost small', type: 'button', onclick: dismiss }, T.cards.notNow)));
   }
   return null;
 }
@@ -123,10 +125,10 @@ async function loadTodayNames() {
     const t = ymd(todayDn());
     const key = mmdd(t.m, t.d);
     const names = [...namesOn(key, lookup.calendar).official];
-    if (lookup.calendar.unlistedDay?.date === key) names.push('everyone whose name is not in the calendar 🎉');
-    todayNames = names.length ? names.join(', ') : null;
+    const unlisted = lookup.calendar.unlistedDay?.date === key;
+    todayNames = names.length || unlisted ? { names, unlisted } : null;
     const el = document.getElementById('today-names');
-    if (el) fill(el, todayNames ? ['🌸 Name days today: ', h('strong', {}, todayNames)] : null);
+    if (el) fill(el, todayNamesLine(todayNames));
   } catch {
     todayNames = null; // offline before first install: just skip the line
   }
@@ -154,6 +156,13 @@ async function refreshAutoNamedays() {
 
 async function afterImport() {
   await refreshAutoNamedays();
+  due = await relabelDue(due); // "Restore all" can bring back another language
+  render();
+}
+
+// The language changed in the menu: reword the reminders already taken for the banner, redraw.
+async function afterLanguage() {
+  due = await relabelDue(due);
   render();
 }
 
@@ -181,7 +190,7 @@ async function boot() {
   try {
     await loadState();
   } catch (err) {
-    fill(view, h('p', { class: 'form-error' }, 'Petal cannot open its storage on this browser (private mode?). Nothing will be saved.'));
+    fill(view, h('p', { class: 'form-error' }, T.cards.storageError));
     console.error(err);
   }
   applyTheme();

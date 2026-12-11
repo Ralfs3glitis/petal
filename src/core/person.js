@@ -49,25 +49,36 @@ export function hasNameday(p) {
   return p.nameday && p.nameday.mode !== 'none' && isValidMonthDay(p.nameday.month, p.nameday.day);
 }
 
+// English messages; the UI passes its own language's (src/i18n/<lang>.js, `validation`).
+export const VALIDATION_MESSAGES = {
+  firstName: 'Please add a first name',
+  tooLong: (max) => `Max ${max} characters`,
+  noSuchDay: 'That day does not exist',
+  yearRange: (max) => `Year must be 1900–${max}`,
+  noFeb29: (year) => `${year} has no February 29`,
+  pickDayMonth: 'Pick a day and a month',
+  badReminder: 'A reminder is invalid',
+};
+
 // Returns {} when valid, otherwise { field: 'message' } for the form to show.
-export function validatePerson(p, now = new Date()) {
+export function validatePerson(p, now = new Date(), msg = VALIDATION_MESSAGES) {
   const errors = {};
   const first = p.firstName.trim();
-  if (!first) errors.firstName = 'Please add a first name';
-  else if (first.length > LIMITS.name) errors.firstName = `Max ${LIMITS.name} characters`;
-  if (p.lastName.trim().length > LIMITS.name) errors.lastName = `Max ${LIMITS.name} characters`;
+  if (!first) errors.firstName = msg.firstName;
+  else if (first.length > LIMITS.name) errors.firstName = msg.tooLong(LIMITS.name);
+  if (p.lastName.trim().length > LIMITS.name) errors.lastName = msg.tooLong(LIMITS.name);
   if (p.birth) {
     const { day, month, year } = p.birth;
-    if (!isValidMonthDay(month, day)) errors.birth = 'That day does not exist';
+    if (!isValidMonthDay(month, day)) errors.birth = msg.noSuchDay;
     else if (year != null) {
-      if (!Number.isInteger(year) || year < 1900 || year > now.getFullYear()) errors.birth = `Year must be 1900–${now.getFullYear()}`;
-      else if (!isValidDate(year, month, day)) errors.birth = `${year} has no February 29`;
+      if (!Number.isInteger(year) || year < 1900 || year > now.getFullYear()) errors.birth = msg.yearRange(now.getFullYear());
+      else if (!isValidDate(year, month, day)) errors.birth = msg.noFeb29(year);
     }
   }
-  if (p.nameday?.mode === 'manual' && !isValidMonthDay(p.nameday.month, p.nameday.day)) errors.nameday = 'Pick a day and a month';
+  if (p.nameday?.mode === 'manual' && !isValidMonthDay(p.nameday.month, p.nameday.day)) errors.nameday = msg.pickDayMonth;
   for (const kind of ['birthday', 'nameday']) {
     for (const r of p.reminders[kind]) {
-      if (!Number.isInteger(r.days) || r.days < 0 || r.days > LIMITS.maxDaysBefore || !isValidTime(r.time)) errors.reminders = 'A reminder is invalid';
+      if (!Number.isInteger(r.days) || r.days < 0 || r.days > LIMITS.maxDaysBefore || !isValidTime(r.time)) errors.reminders = msg.badReminder;
     }
   }
   return errors;

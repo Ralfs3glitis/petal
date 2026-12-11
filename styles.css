@@ -77,6 +77,7 @@ a { color: var(--primary-ink); }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .muted { color: var(--text-soft); }
 .center { text-align: center; }
+.nowrap { white-space: nowrap; } /* keeps "♐ Sagittarius" together when a line wraps */
 
 /* ---------- top bar ---------- */
 .topbar {

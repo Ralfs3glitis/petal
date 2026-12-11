@@ -8,6 +8,7 @@ export function defaultSettings() {
     calendar: 'lv',
     defaultReminders: JSON.parse(JSON.stringify(DEFAULT_REMINDERS)),
     theme: 'auto', // 'auto' | 'light' | 'dark'
+    lang: 'auto', // 'auto' (the device's languages) | a language id from src/i18n ('en', 'lv', …)
     backgroundReminders: false, // Android: user switched background notifications on
     lastBackupAt: null, // ms
     calendarExportAt: null, // ms of the last "Add to Calendar"
@@ -25,6 +26,8 @@ export function sanitizeSettings(raw, keepDevice = false) {
   if (!raw || typeof raw !== 'object') return s;
   if (/^[a-z0-9-]{1,20}$/.test(String(raw.calendar ?? ''))) s.calendar = raw.calendar;
   if (['auto', 'light', 'dark'].includes(raw.theme)) s.theme = raw.theme;
+  // Any well-formed id: a language this version lacks falls back to 'auto' when it is applied.
+  if (/^(auto|[a-z]{2,3})$/.test(String(raw.lang ?? ''))) s.lang = raw.lang;
   if (raw.defaultReminders && typeof raw.defaultReminders === 'object') {
     s.defaultReminders = { birthday: cleanReminders(raw.defaultReminders.birthday), nameday: cleanReminders(raw.defaultReminders.nameday) };
   }
@@ -35,16 +38,19 @@ export function sanitizeSettings(raw, keepDevice = false) {
   return s;
 }
 
+// English message plus a `code` the UI translates (src/i18n/<lang>.js, `errors`).
+const fail = (code, message) => Object.assign(new Error(message), { code });
+
 // Throws a friendly Error if `json` is not a Petal backup this version can read.
 export function readBackup(json, now = new Date()) {
   let obj;
   try {
     obj = JSON.parse(json);
   } catch {
-    throw new Error('The backup inside this file is damaged');
+    throw fail('backup-damaged', 'The backup inside this file is damaged');
   }
-  if (!obj || obj.app !== 'petal') throw new Error('This is not a Petal backup');
-  if (!Number.isInteger(obj.format) || obj.format > BACKUP_FORMAT) throw new Error('This backup comes from a newer version of Petal — update the app first');
+  if (!obj || obj.app !== 'petal') throw fail('not-petal-backup', 'This is not a Petal backup');
+  if (!Number.isInteger(obj.format) || obj.format > BACKUP_FORMAT) throw fail('backup-too-new', 'This backup comes from a newer version of Petal — update the app first');
   const people = (Array.isArray(obj.people) ? obj.people : []).map((p) => sanitizePerson(p, now)).filter(Boolean);
   return { people, settings: sanitizeSettings(obj.settings) };
 }

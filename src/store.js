@@ -4,7 +4,7 @@ import './shared/due.js';
 import { defaultSettings, sanitizeSettings } from './core/backup.js';
 import { sanitizePerson } from './core/person.js';
 import { buildSchedule } from './core/reminders.js';
-import { describeEvent } from './texts.js';
+import { describeEvent, setLanguage } from './texts.js';
 
 const KV = globalThis.PetalKV;
 const Due = globalThis.PetalDue;
@@ -33,6 +33,7 @@ export async function loadState() {
     state.settings = sanitizeSettings(s.settings, true);
     state.dataChangedAt = s.dataChangedAt ?? 0;
   }
+  setLanguage(state.settings.lang); // before the schedule: its reminder texts are written in this language
   await KV.set('schedule', buildSchedule(state.people, describeEvent)); // roll forward on every launch
 }
 
@@ -92,6 +93,16 @@ export async function takeDueReminders(now = Date.now()) {
     await KV.set('delivered', delivered);
   }
   return due.filter((g) => !g.silent).map((g) => ({ ...g.entry, title: Due.titleFor(g.entry, now), daysLeft: Due.daysLeft(g.entry.eventDay, now) }));
+}
+
+// After a language switch: the same due reminders, worded from the rebuilt schedule.
+export async function relabelDue(items, now = Date.now()) {
+  if (!items.length) return items;
+  const schedule = (await KV.get('schedule')) ?? [];
+  return items.map((d) => {
+    const e = schedule.find((x) => x.id === d.id);
+    return e ? { ...e, title: Due.titleFor(e, now), daysLeft: d.daysLeft } : d;
+  });
 }
 
 async function acknowledgeDue(personId, now = Date.now()) {

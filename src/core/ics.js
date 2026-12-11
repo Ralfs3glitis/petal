@@ -296,7 +296,7 @@ function splitName(full) {
 export function readIcs(textIn) {
   const root = parseIcs(textIn);
   const cal = root.children.find((c) => c.name === 'VCALENDAR');
-  if (!cal) throw new Error('Not a calendar file');
+  if (!cal) throw Object.assign(new Error('Not a calendar file'), { code: 'not-calendar' }); // code: for the UI's language
   const chunks = cal.props.filter((p) => p.name === 'X-PETAL-BACKUP').map((p) => p.value.trim());
   const backupJson = chunks.length ? fromBase64Utf8(chunks.join('')) : null;
 

@@ -5,18 +5,26 @@ import { todayDn } from '../core/dates.js';
 import { glyphText } from '../core/zodiac.js';
 import { fullName, initials, hueIndex } from '../core/person.js';
 import { state } from '../store.js';
-import { T, fmt } from '../texts.js';
+import { T, fmt, zodiacText } from '../texts.js';
 
 const ui = { filter: 'all', query: '' }; // survives re-renders while the app is open
 
-// cards: optional onboarding cards (install, reminders). todayNames: "Ādams, Ieva" or null.
+// "🌸 Name days today: Ādams, Ieva". today: { names: [...], unlisted: true|false } or null.
+export function todayNamesLine(today) {
+  if (!today) return null;
+  const names = [...today.names, today.unlisted ? T.agenda.unlistedToday : null].filter(Boolean).join(', ');
+  return [T.agenda.namedaysToday, h('strong', {}, names)];
+}
+
+// cards: optional onboarding cards (install, reminders).
 export function renderAgenda(view, { due = [], cards = [], todayNames = null } = {}) {
+  const A = T.agenda;
   const list = h('div', { class: 'agenda', id: 'agenda-list' });
   const drawList = () => fill(list, agendaItems());
   const controls = state.people.length
     ? h('div', { class: 'controls' },
-        h('div', { class: 'chips', role: 'group', 'aria-label': 'Show' },
-          [['all', 'All'], ['birthday', '🎂 Birthdays'], ['nameday', '🌸 Name days']].map(([value, label]) =>
+        h('div', { class: 'chips', role: 'group', 'aria-label': A.filterLabel },
+          [['all', A.all], ['birthday', A.birthdays], ['nameday', A.namedays]].map(([value, label]) =>
             h('button', {
               class: 'chip' + (ui.filter === value ? ' on' : ''),
               'aria-pressed': String(ui.filter === value),
@@ -31,11 +39,11 @@ export function renderAgenda(view, { due = [], cards = [], todayNames = null } =
               },
             }, label)),
         ),
-        h('input', { class: 'search', type: 'search', placeholder: 'Search', 'aria-label': 'Search people', value: ui.query, oninput: (e) => { ui.query = e.target.value; drawList(); } }),
+        h('input', { class: 'search', type: 'search', placeholder: A.search, 'aria-label': A.searchLabel, value: ui.query, oninput: (e) => { ui.query = e.target.value; drawList(); } }),
       )
     : null;
   drawList();
-  fill(view, h('p', { class: 'today-names', id: 'today-names' }, todayNames ? ['🌸 Name days today: ', h('strong', {}, todayNames)] : null), due.length ? dueBanner(due) : null, cards, controls, list, h('a', { class: 'fab', href: '#/new', 'aria-label': 'Add person' }, '+'));
+  fill(view, h('p', { class: 'today-names', id: 'today-names' }, todayNamesLine(todayNames)), due.length ? dueBanner(due) : null, cards, controls, list, h('a', { class: 'fab', href: '#/new', 'aria-label': A.addPerson }, '+'));
 }
 
 function agendaItems() {
@@ -52,16 +60,16 @@ function agendaItems() {
     ),
   );
   if (undated.length) {
-    out.push(h('section', { class: 'day' }, h('h2', { class: 'day-head' }, h('span', { class: 'day-label' }, T.noDates)), undated.map((p) => card({ kind: 'none', person: p, openGifts: 0 }))));
+    out.push(h('section', { class: 'day' }, h('h2', { class: 'day-head' }, h('span', { class: 'day-label' }, T.agenda.noDates)), undated.map((p) => card({ kind: 'none', person: p, openGifts: 0 }))));
   }
-  if (out.length === 0) out.push(h('p', { class: 'muted center' }, 'Nobody matches.'));
+  if (out.length === 0) out.push(h('p', { class: 'muted center' }, T.agenda.nobodyMatches));
   return out;
 }
 
 function card(it) {
   const p = it.person;
   const sub =
-    it.kind === 'birthday' ? [it.turning ? T.turns(it.turning) : T.birthday, ' · ', h('span', { class: 'zglyph' }, glyphText(it.zodiac)), ' ', it.zodiac.name]
+    it.kind === 'birthday' ? [it.turning ? T.turns(it.turning) : T.birthday, ' · ', h('span', { class: 'nowrap' }, h('span', { class: 'zglyph' }, glyphText(it.zodiac)), ' ', zodiacText(it.zodiac).name)]
     : it.kind === 'nameday' ? [T.nameday]
     : [];
   return h('a', { class: 'card', href: `#/p/${encodeURIComponent(p.id)}` },
@@ -72,22 +80,22 @@ function card(it) {
       h('span', { class: 'card-name' }, fullName(p)),
       sub.length ? h('span', { class: 'card-sub' }, sub) : null,
     ),
-    it.openGifts ? h('span', { class: 'gift-count', 'aria-label': `${it.openGifts} gift ideas` }, `🎁 ${it.openGifts}`) : null,
+    it.openGifts ? h('span', { class: 'gift-count', 'aria-label': T.agenda.giftCount(it.openGifts) }, `🎁 ${it.openGifts}`) : null,
   );
 }
 
 function emptyState() {
   return h('div', { class: 'empty' },
     h('div', { class: 'empty-art', 'aria-hidden': 'true' }, '🎀'),
-    h('h2', {}, T.emptyTitle),
-    h('p', { class: 'muted' }, T.emptyBody),
-    h('a', { class: 'btn primary', href: '#/new' }, T.addFirst),
+    h('h2', {}, T.agenda.emptyTitle),
+    h('p', { class: 'muted' }, T.agenda.emptyBody),
+    h('a', { class: 'btn primary', href: '#/new' }, T.agenda.addFirst),
   );
 }
 
 function dueBanner(due) {
-  const box = h('section', { class: 'due', 'aria-label': 'Reminders' },
-    h('div', { class: 'due-head' }, h('span', {}, '🔔 Coming up'), h('button', { class: 'icon-btn small', 'aria-label': 'Dismiss', onclick: () => box.remove() }, '✕')),
+  const box = h('section', { class: 'due', 'aria-label': T.agenda.comingUpLabel },
+    h('div', { class: 'due-head' }, h('span', {}, T.agenda.comingUp), h('button', { class: 'icon-btn small', 'aria-label': T.agenda.dismiss, onclick: () => box.remove() }, '✕')),
     due.map((d) => h('a', { class: 'due-item', href: `#/p/${encodeURIComponent(d.personId)}` }, h('strong', {}, d.title), h('span', { class: 'muted' }, d.body))),
   );
   return box;

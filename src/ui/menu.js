@@ -1,18 +1,20 @@
-// The "⋯" sheet: reminders setup, backup/calendar files, look, about. Out of the way on purpose.
+// The "⋯" sheet: reminders setup, backup/calendar files, look, language, about. Out of the way on purpose.
 import { h, fill, toast } from './dom.js';
 import { state, updateSettings } from '../store.js';
 import { reminderStrategy, enableBackgroundReminders, disableBackgroundReminders, detectPlatform } from '../platform.js';
 import { addToCalendar, saveBackup, exportCsv, pickFile, importFile } from '../io.js';
-import { T } from '../texts.js';
+import { T, LANG, LOCALE, LANGUAGES, setLanguage } from '../texts.js';
 import { reminderEditor } from './reminders.js';
 
 let menuArgs = {};
 
-const when = (ms) => (ms ? new Date(ms).toLocaleDateString() : 'never');
+const when = (ms) => (ms ? new Date(ms).toLocaleDateString(LOCALE) : T.never);
 
+// args: { onImported, onLanguage, installPrompt } from app.js
 export async function openMenu(args = menuArgs) {
   menuArgs = args;
-  const { onImported, installPrompt } = args;
+  const { onImported, onLanguage, installPrompt } = args;
+  const M = T.menu;
   const sheet = document.getElementById('sheet');
   const redraw = () => openMenu(menuArgs);
   const setDefaults = (kind) => async (next) => {
@@ -29,50 +31,44 @@ export async function openMenu(args = menuArgs) {
     h('button', { class: 'row-btn', type: 'button', onclick }, h('span', {}, label), hint ? h('small', { class: 'muted' }, hint) : null);
 
   const reminders = {
-    background: section('🔔 Reminders',
-      h('p', { class: 'muted' }, 'Android checks in the background about twice a day, so an alert can arrive a few hours after its time. For exact times, also add Petal to your calendar.'),
+    background: section(M.remindersTitle,
+      h('p', { class: 'muted' }, M.backgroundExplain),
       state.settings.backgroundReminders
-        ? action('Background reminders: on ✓', 'Tap to turn off', async () => { await disableBackgroundReminders(); await updateSettings({ backgroundReminders: false }); close(); toast('Background reminders off'); })
-        : action('Turn on background reminders', 'Asks for notification permission', async () => {
+        ? action(M.backgroundOn, M.backgroundOnHint, async () => { await disableBackgroundReminders(); await updateSettings({ backgroundReminders: false }); close(); toast(T.notify.remindersOff); })
+        : action(M.turnOnBackground, M.turnOnBackgroundHint, async () => {
             const r = await enableBackgroundReminders();
-            if (r.ok) { await updateSettings({ backgroundReminders: true }); toast('Reminders on 🔔'); close(); }
-            else toast(r.reason === 'blocked' ? 'Notifications are blocked in your phone settings' : 'Open Petal from the home screen icon first');
+            if (r.ok) { await updateSettings({ backgroundReminders: true }); toast(T.notify.remindersOn); close(); }
+            else toast(r.reason === 'blocked' ? T.notify.blocked : T.notify.openFromIcon);
           }),
-      action('Send a test notification', null, async () => {
+      action(M.testNotification, null, async () => {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification('Petal 🌸', { body: 'Notifications work!', icon: './icons/icon-192.png', badge: './icons/badge-96.png' });
+        await reg.showNotification(T.notify.testTitle, { body: T.notify.testBody, icon: './icons/icon-192.png', badge: './icons/badge-96.png' });
       }),
-      action('Also add to my calendar (.ics)', 'Exact-time alerts', addToCalendar),
+      action(M.alsoCalendar, M.alsoCalendarHint, addToCalendar),
     ),
-    install: section('🔔 Reminders',
-      h('p', { class: 'muted' }, 'Install Petal first, then it can remind you in the background.'),
-      installPrompt ? action('Install Petal', null, () => installPrompt.prompt()) : h('p', { class: 'muted' }, 'Chrome menu ⋮ → “Add to Home screen” / “Install app”.'),
+    install: section(M.remindersTitle,
+      h('p', { class: 'muted' }, M.installFirst),
+      installPrompt ? action(M.installPetal, null, () => installPrompt.prompt()) : h('p', { class: 'muted' }, M.chromeHint),
     ),
-    calendar: section('🔔 Reminders',
-      h('p', { class: 'muted' }, detectPlatform().os === 'ios'
-        ? 'iPhone web apps cannot wake up in the background, so Petal hands its reminders to the Calendar app. It alerts you even offline.'
-        : 'This browser cannot remind you in the background, so Petal hands its reminders to your calendar app.'),
-      action(calendarStale ? 'Update my calendar ✨' : 'Add reminders to my calendar', calendarStale ? 'You changed things since the last time' : `Last added: ${when(state.settings.calendarExportAt)}`, addToCalendar),
+    calendar: section(M.remindersTitle,
+      h('p', { class: 'muted' }, detectPlatform().os === 'ios' ? M.iosCalendarExplain : M.calendarExplain),
+      action(calendarStale ? M.updateCalendar : M.addToCalendar, calendarStale ? M.updateCalendarHint : M.lastAdded(when(state.settings.calendarExportAt)), addToCalendar),
       h('details', { class: 'howto' },
-        h('summary', {}, 'How does this work?'),
-        h('ol', {},
-          h('li', {}, 'In the Calendar app, add a new calendar called “Petal”.'),
-          h('li', {}, 'Tap “Add reminders to my calendar” above.'),
-          h('li', {}, 'Choose the “Petal” calendar, then tap “Add All”.'),
-          h('li', {}, 'Changed something? Delete the “Petal” calendar in Calendar, create it again, and repeat.'),
-        ),
+        h('summary', {}, M.howTitle),
+        h('ol', {}, M.howSteps.map((step) => h('li', {}, step))),
       ),
     ),
   }[strategy];
 
+  sheet.setAttribute('aria-label', T.menu);
   fill(sheet, h('div', { class: 'sheet-grip', 'aria-hidden': 'true' }),
-    h('div', { class: 'sheet-head' }, h('strong', {}, `${T.appName} 🌸`), h('button', { class: 'icon-btn small', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')),
+    h('div', { class: 'sheet-head' }, h('strong', {}, `${T.appName} 🌸`), h('button', { class: 'icon-btn small', type: 'button', 'aria-label': T.close, onclick: close }, '✕')),
     reminders,
-    section('💾 Backup',
-      h('p', { class: 'muted' }, `Your people live only on this phone. Last backup: ${when(state.settings.lastBackupAt)}.${persisted ? ' Storage is protected ✓' : ''}`),
-      action('Save a backup (.ics)', 'Everything, gift ideas too. Calendar apps can open it.', saveBackup),
-      action('Export a spreadsheet (.csv)', null, exportCsv),
-      action('Import (.ics or .csv)', 'Petal backups, Google/Apple calendar files, contact sheets', async () => {
+    section(M.backupTitle,
+      h('p', { class: 'muted' }, M.backupStatus(when(state.settings.lastBackupAt), persisted)),
+      action(M.saveBackup, M.saveBackupHint, saveBackup),
+      action(M.exportCsv, null, exportCsv),
+      action(M.import, M.importHint, async () => {
         const file = await pickFile();
         close();
         if (await importFile(file)) {
@@ -81,18 +77,31 @@ export async function openMenu(args = menuArgs) {
         }
       }),
     ),
-    section('⏰ Reminders for new people',
-      reminderEditor('🎂 Birthdays', state.settings.defaultReminders.birthday, setDefaults('birthday')),
-      reminderEditor('🌸 Name days', state.settings.defaultReminders.nameday, setDefaults('nameday')),
+    section(M.defaultsTitle,
+      reminderEditor(M.birthdays, state.settings.defaultReminders.birthday, setDefaults('birthday')),
+      reminderEditor(M.namedays, state.settings.defaultReminders.nameday, setDefaults('nameday')),
     ),
-    section('🎨 Look',
-      h('div', { class: 'chips' }, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Night']].map(([v, label]) =>
-        h('button', { class: 'chip' + (state.settings.theme === v ? ' on' : ''), type: 'button', onclick: async () => { await updateSettings({ theme: v }); applyTheme(); redraw(); } }, label))),
+    section(M.lookTitle,
+      h('div', { class: 'chips' }, ['auto', 'light', 'dark'].map((v) =>
+        h('button', { class: 'chip' + (state.settings.theme === v ? ' on' : ''), type: 'button', onclick: async () => { await updateSettings({ theme: v }); applyTheme(); redraw(); } }, M.themes[v]))),
     ),
-    section('💗 About',
-      h('p', { class: 'muted' }, 'Petal keeps everything on this device. No accounts, no servers, no tracking.'),
-      h('p', { class: 'muted' }, 'Latvian name days: Valsts valodas centrs lists via CaptSolo/lv-namedays (MIT).'),
-      h('a', { class: 'muted', href: '#/debug', onclick: close }, 'Diagnostics'),
+    // One button per language in src/i18n/index.js, each labelled in its own language.
+    section(M.languageTitle,
+      h('div', { class: 'chips' }, LANGUAGES.map((l) =>
+        h('button', {
+          class: 'chip' + (LANG === l.id ? ' on' : ''), type: 'button', lang: l.id, 'aria-pressed': String(LANG === l.id),
+          onclick: async () => {
+            setLanguage(l.id);
+            await updateSettings({ lang: l.id }); // also rewrites the reminder texts in the new language
+            await onLanguage?.();
+            redraw();
+          },
+        }, l.name))),
+    ),
+    section(M.aboutTitle,
+      h('p', { class: 'muted' }, M.aboutPrivacy),
+      h('p', { class: 'muted' }, M.aboutData),
+      h('a', { class: 'muted', href: '#/debug', onclick: close }, M.diagnostics),
     ),
   );
   if (!sheet.open) sheet.showModal();

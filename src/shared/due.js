@@ -51,11 +51,21 @@
     return out;
   }
 
+  // "in 3 days" / "pēc 3 dienām" in the reminder's own language (the page stores tpl.locale).
+  function inDays(n, locale) {
+    try {
+      return new Intl.RelativeTimeFormat(locale || 'en', { numeric: 'auto' }).format(n, 'day');
+    } catch (e) {
+      return 'in ' + n + ' days';
+    }
+  }
+
   function titleFor(entry, nowMs) {
     var n = daysLeft(entry.eventDay, nowMs);
     if (n <= 0) return entry.tpl.today;
     if (n === 1) return entry.tpl.tomorrow;
-    return entry.tpl.future.replace('{n}', String(n));
+    // {in} -> "in 3 days" in the entry's language; {n} -> the bare number (schedules saved by older versions)
+    return entry.tpl.future.replace('{in}', inDays(n, entry.tpl.locale)).replace('{n}', String(n));
   }
 
   // delivered = { [entryId]: eventDay }. Mutates and returns it.
