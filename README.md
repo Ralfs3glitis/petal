@@ -7,9 +7,11 @@ Cute, private birthday & name day reminders. An installable web app for iPhone, 
 - **Age** ("turns 31"), **zodiac sign**, **gift ideas** that stay with the person year after year
 - **Several reminders per date** ("1 week before · 09:00", "On the day · 09:00")
 - **Export / import** as `.ics` (Google Calendar, Apple Calendar, Outlook) or `.csv`
-- Works **offline**, ~50 KB of code, no frameworks, no tracking
+- Works **offline** and opens instantly. No accounts, no tracking.
 
-Your people are stored only on your own device. There are no accounts and no servers, and nothing is ever uploaded.
+**Petal's address: https://USERNAME.github.io/petal/**
+
+Your people are stored only on your own device. Nothing is ever uploaded.
 
 ## How reminders reach you
 
@@ -25,37 +27,13 @@ On every device, opening Petal shows a **🔔 Coming up** banner with reminders 
 
 ---
 
-## 1. Put Petal online (once)
-
-Petal runs from GitHub Pages, which is free. You need a GitHub account.
-
-1. On GitHub, create a new **empty, public** repository named `petal` (no README, no license: this folder has both).
-2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. In this folder, publish the code:
-
-   ```sh
-   git add -A
-   git commit -m "Petal"
-   git remote add origin https://github.com/<your-github-username>/petal.git
-   git push -u origin main
-   ```
-
-4. Open the **Actions** tab and wait until *Test and deploy to GitHub Pages* is green (about a minute). If you pushed before step 2, press **Run workflow** there.
-5. Petal now lives at **`https://<your-github-username>.github.io/petal/`**. That is the address you open on your phones.
-
-Every later push to `main` runs the tests and updates the site. Installed copies pick up the new version the next time they are opened. Don't rename the repository once you use Petal: installed icons keep pointing at the old address.
-
-Only code is published. Your people are never in the repository (`.gitignore` keeps exported `.ics` / `.csv` files out).
-
----
-
-## 2. iPhone and iPad
+## iPhone and iPad
 
 You need iOS 16.4 or newer.
 
 ### Install it
 
-1. Open your Petal address in **Safari**.
+1. Open Petal's address in **Safari**.
 2. Tap **Share** (the square with the arrow; on iOS 26 you may find it under the **⋯** button), then **Add to Home Screen**. On iOS 26, keep **Open as Web App** switched on. Tap **Add**.
 3. Open Petal from the new **icon on your Home Screen**, not from Safari.
 4. Add your people **in the app you opened from the icon**. The Home Screen app keeps its own data, separate from Safari: people added in a Safari tab don't appear in the app.
@@ -92,13 +70,13 @@ The ⋯ button also gets a dot when you have 3 or more people and no backup from
 
 ---
 
-## 3. Android
+## Android
 
 Use **Chrome** (Edge works too).
 
 ### Install it
 
-1. Open your Petal address in Chrome.
+1. Open Petal's address in Chrome.
 2. Tap **Install** on the *📲 Install Petal* card. If there is no card: Chrome menu **⋮ → Add to Home screen → Install** (some versions say *Install app*).
 3. Open Petal from its **icon** on the home screen or in the app drawer.
 4. Add your people there.
@@ -132,7 +110,7 @@ To update it later, delete the *Petal* calendar in Google Calendar, create it ag
 
 - **⋯ → Backup → Save a backup (.ics)**. The file lands in *Downloads*; keep a copy somewhere safe, such as Google Drive.
 - To restore: **⋯ → Import (.ics or .csv)** → choose the backup → **Restore all** (your people and your settings).
-- Clearing Chrome's data for the Petal address deletes Petal's data.
+- Clearing Chrome's data for Petal's address deletes Petal's data.
 
 ### If notifications don't arrive
 
@@ -143,9 +121,9 @@ To update it later, delete the *Petal* calendar in Google Calendar, create it ag
 
 ---
 
-## 4. On a computer (Windows, macOS, Linux)
+## On a computer (Windows, macOS, Linux)
 
-Petal is a website, so it works in any modern browser: open the same address. It shows the phone-sized layout in the middle of the window.
+Petal works in any modern browser: open the same address. It shows the phone-sized layout in the middle of the window.
 
 **Install it (optional):**
 
@@ -189,27 +167,7 @@ Petal also imports birthdays from other apps: calendar exports (`.ics`) with yea
 
 ## Privacy
 
-Your people are stored **only on your device** (IndexedDB). They are never uploaded and never part of this repository, and the app's Content-Security-Policy blocks requests to any other website. Backups are files you save yourself.
-
-## Development
-
-No build step. Node 22+ for the tools.
-
-```sh
-npm run serve      # http://localhost:8080/petal/ (same sub-path as GitHub Pages)
-npm test           # unit tests (pure logic)
-npm run test:tz    # unit tests in three time zones
-npm run check      # offline file list, relative paths, size budget
-npm install && npm run smoke   # browser end-to-end test (needs Chromium)
-```
-
-Pushing to `main` runs the tests and deploys to GitHub Pages (`.github/workflows/pages.yml`).
-
-### Adding another country's name days
-
-1. Create `data/calendars/<id>.json` in the format of `lv.json` (`days` must have all 366 `MM-DD` keys).
-2. Add it to `data/calendars/index.json` and to `ASSETS` in `sw.js`.
-3. Run `npm test && npm run check`.
+Your people are stored **only on your device**. Petal never sends them anywhere, so not even the person who hosts Petal can see them, and the app blocks requests to any other website. Backups are files you save yourself.
 
 ## Credits
 
